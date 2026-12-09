@@ -1,4 +1,8 @@
 # Expense Tracker REST API
+**Live demo:** **Live demo:** https://expense-tracker-api-99ym.onrender.com
+
+(Free hosting: the first load can take about a minute, and demo data may reset on restart.)
+
 
 A Spring Boot REST API to track personal expenses, see category-wise spending, and get an alert when spending reaches 80% of a set limit.
 
