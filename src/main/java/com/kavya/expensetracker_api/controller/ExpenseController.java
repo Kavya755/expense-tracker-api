@@ -1,12 +1,12 @@
 package com.kavya.expensetracker_api.controller;
-import java.util.Map;
-
 import com.kavya.expensetracker_api.service.ExpenseService;
 import com.kavya.expensetracker_api.model.Transaction;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/transactions")
@@ -24,7 +24,7 @@ public class ExpenseController {
     }
 
     @PostMapping
-    public Transaction add(@RequestBody Transaction transaction) {
+    public Transaction add(@Valid @RequestBody Transaction transaction) {
         return expenseService.addTransaction(transaction);
     }
 
@@ -40,15 +40,19 @@ public class ExpenseController {
     public double getTotal() {
         return expenseService.getTotalSpent();
     }
+
     @GetMapping("/report")
     public Map<String, Double> getReport() {
         return expenseService.getCategoryReport();
     }
 
     @PutMapping("/limit")
-    public String setLimit(@RequestParam double amount) {
+    public ResponseEntity<String> setLimit(@RequestParam double amount) {
+        if (amount <= 0) {
+            return ResponseEntity.badRequest().body("Limit must be greater than 0");
+        }
         expenseService.setLimit(amount);
-        return "Limit set to " + amount;
+        return ResponseEntity.ok("Limit set to " + amount);
     }
 
     @GetMapping("/alert")
@@ -56,4 +60,3 @@ public class ExpenseController {
         return expenseService.checkLimit();
     }
 }
-

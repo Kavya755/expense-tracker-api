@@ -5,6 +5,9 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
 import java.time.LocalDate;
 
@@ -16,11 +19,19 @@ public class Transaction {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String description;
-    private double amount;
-    private String category;
-    private LocalDate date;
 
+    @NotBlank(message = "Description is required")
+    private String description;
+
+    @Positive(message = "Amount must be greater than 0")
+    private double amount;
+
+    @NotBlank(message = "Category is required")
+    private String category;
+
+    @NotNull(message = "Date is required")
+
+    private LocalDate date;
     public Transaction() {
     }
 
