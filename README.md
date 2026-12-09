@@ -23,6 +23,7 @@ This is version 2 of my Credit Card Expense Tracker. Version 1 was a Core Java c
 - Category-wise spending report
 - Set a spending limit and get an alert at 80% and when exceeded
 - Data is saved in a database, so it stays after restart
+- - Input validation with clear error messages (400 Bad Request)
 
 ## API Endpoints
 
@@ -54,6 +55,7 @@ controller/   -> API endpoints (ExpenseController)
 service/      -> business logic (ExpenseService)
 repository/   -> database access (TransactionRepository)
 model/        -> data class (Transaction)
+exception/    -> error handling (GlobalExceptionHandler)
 ```
 
 ## How to Run
