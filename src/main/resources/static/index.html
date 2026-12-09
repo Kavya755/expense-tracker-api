@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Expense Tracker</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f8; margin: 0; padding: 20px; color: #222; }
+        .container { max-width: 900px; margin: auto; }
+        h1 { text-align: center; }
+        .card { background: #fff; padding: 16px; border-radius: 8px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        input, button { padding: 8px; margin: 4px; font-size: 14px; }
+        button { background: #2563eb; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        button.del { background: #dc2626; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; }
+        #alert { padding: 10px; border-radius: 4px; font-weight: bold; margin-top: 8px; }
+        .ok { background: #dcfce7; }
+        .warn { background: #fef9c3; }
+        .bad { background: #fee2e2; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Expense Tracker</h1>
+
+    <div class="card">
+        <h3>Add Expense</h3>
+        <input id="description" placeholder="Description">
+        <input id="amount" type="number" placeholder="Amount">
+        <input id="category" placeholder="Category">
+        <input id="date" type="date">
+        <button onclick="addExpense()">Add</button>
+    </div>
+
+    <div class="card">
+        <h3>Spending Limit</h3>
+        <input id="limit" type="number" placeholder="Set limit (e.g. 5000)">
+        <button onclick="setLimit()">Set Limit</button>
+        <div id="alert"></div>
+    </div>
+
+    <div class="card">
+        <h3>Summary</h3>
+        <p>Total spent: <b id="total">0</b></p>
+        <div id="report"></div>
+    </div>
+
+    <div class="card">
+        <h3>All Expenses</h3>
+        <table>
+            <thead>
+            <tr><th>ID</th><th>Description</th><th>Amount</th><th>Category</th><th>Date</th><th></th></tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const API = '/transactions';
+    document.getElementById('date').value = new Date().toISOString().slice(0, 10);
+
+    async function loadAll() {
+        const res = await fetch(API);
+        const list = await res.json();
+        const body = document.getElementById('tbody');
+        body.innerHTML = '';
+        list.forEach(t => {
+            const tr = document.createElement('tr');
+            [t.id, t.description, t.amount, t.category, t.date].forEach(v => {
+                const td = document.createElement('td');
+                td.textContent = v;
+                tr.appendChild(td);
+            });
+            const td = document.createElement('td');
+            const btn = document.createElement('button');
+            btn.textContent = 'Delete';
+            btn.className = 'del';
+            btn.onclick = () => deleteOne(t.id);
+            td.appendChild(btn);
+            tr.appendChild(td);
+            body.appendChild(tr);
+        });
+        loadSummary();
+    }
+
+    async function loadSummary() {
+        const total = await (await fetch(API + '/total')).json();
+        document.getElementById('total').textContent = total;
+
+        const report = await (await fetch(API + '/report')).json();
+        const reportDiv = document.getElementById('report');
+        reportDiv.innerHTML = '';
+        Object.entries(report).forEach(([cat, amt]) => {
+            const p = document.createElement('div');
+            p.textContent = cat + ': ' + amt;
+            reportDiv.appendChild(p);
+        });
+
+        const text = await (await fetch(API + '/alert')).text();
+        const alertDiv = document.getElementById('alert');
+        alertDiv.textContent = text;
+        alertDiv.className = text.startsWith('LIMIT EXCEEDED') ? 'bad'
+            : text.startsWith('WARNING') ? 'warn' : 'ok';
+    }
+
+    async function addExpense() {
+        const description = document.getElementById('description').value.trim();
+        const amount = parseFloat(document.getElementById('amount').value);
+        const category = document.getElementById('category').value.trim();
+        const date = document.getElementById('date').value;
+
+        if (!description || isNaN(amount) || amount <= 0 || !category || !date) {
+            alert('Please fill all fields with a valid amount.');
+            return;
+        }
+
+        await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description, amount, category, date })
+        });
+
+        document.getElementById('description').value = '';
+        document.getElementById('amount').value = '';
+        document.getElementById('category').value = '';
+        loadAll();
+    }
+
+    async function deleteOne(id) {
+        await fetch(API + '/' + id, { method: 'DELETE' });
+        loadAll();
+    }
+
+    async function setLimit() {
+        const limit = document.getElementById('limit').value;
+        if (!limit || limit <= 0) {
+            alert('Enter a valid limit.');
+            return;
+        }
+        await fetch(API + '/limit?amount=' + limit, { method: 'PUT' });
+        loadSummary();
+    }
+
+    loadAll();
+</script>
+</body>
+</html>
